@@ -380,7 +380,7 @@ android::base::Error<>& SetErrorCode(std::optional<android::base::Error<>>* retE
 template <typename T>
 void AddResult(std::optional<android::base::Error<>>* retError,
                const android::base::Result<T>& other, const char* additionalMessage = "") {
-    if (other.ok()) return;
+    if (other.has_value()) return;
     SetErrorCode(retError, other.error().code()) << other.error() << additionalMessage;
 }
 
@@ -486,14 +486,14 @@ int checkOne(const Dirmap& dirmap, const Properties& props) {
         auto res = vintfObject->checkMissingHalsInMatrices(
             HidlInterfaceMetadata::all(), AidlInterfaceMetadata::all(),
             ShouldCheckMissingHidlHalsInFcm, ShouldCheckMissingAidlHalsInFcm);
-        if (!res.ok()) {
+        if (!res.has_value()) {
             LOG(ERROR) << "ERROR: " << res.error() << gCheckMissingHalsSuggestion;
             return EX_SOFTWARE;
         }
 
         res = vintfObject->checkMatrixHalsHasDefinition(HidlInterfaceMetadata::all(),
                                                         AidlInterfaceMetadata::all());
-        if (!res.ok()) {
+        if (!res.has_value()) {
             LOG(ERROR) << "ERROR: " << res.error();
             return EX_SOFTWARE;
         }
@@ -599,7 +599,7 @@ int main(int argc, char** argv) {
 
     auto compat = checkAllFiles(dirmap, properties, runtimeInfo);
 
-    if (compat.ok()) {
+    if (compat.has_value()) {
         std::cout << "COMPATIBLE" << std::endl;
         return EX_OK;
     }

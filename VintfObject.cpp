@@ -830,7 +830,7 @@ bool VintfObject::IsInstanceDeprecated(const MatrixInstance& oldMatrixInstance,
             auto result =
                 IsFqInstanceDeprecated(targetMatrix, oldMatrixInstance.format(),
                                        oldMatrixInstance.exclusiveTo(), fqInstance, deviceManifest);
-            if (result.ok()) {
+            if (result.has_value()) {
                 errors.clear();
                 break;
             }
@@ -1285,12 +1285,12 @@ android::base::Result<void> VintfObject::checkMissingHalsInMatrices(
     std::function<bool(const std::string&)> shouldCheckHidl,
     std::function<bool(const std::string&)> shouldCheckAidl) {
     auto matrixFragments = getAllFrameworkMatrixLevels();
-    if (!matrixFragments.ok()) return matrixFragments.error();
+    if (!matrixFragments.has_value()) return matrixFragments.error();
 
     // Filter aidlMetadata and hidlMetadata with shouldCheck.
     auto allAidlPackagesAndVersions =
         AidlMetadataToVintfPackagesAndVersions(aidlMetadata, shouldCheckAidl);
-    if (!allAidlPackagesAndVersions.ok()) return allAidlPackagesAndVersions.error();
+    if (!allAidlPackagesAndVersions.has_value()) return allAidlPackagesAndVersions.error();
     auto allHidlPackagesAndVersions =
         HidlMetadataToPackagesAndVersions(hidlMetadata, shouldCheckHidl);
 
@@ -1353,7 +1353,7 @@ android::base::Result<void> VintfObject::checkMatrixHalsHasDefinition(
     const std::vector<HidlInterfaceMetadata>& hidlMetadata,
     const std::vector<AidlInterfaceMetadata>& aidlMetadata) {
     auto matrixFragments = getAllFrameworkMatrixLevels();
-    if (!matrixFragments.ok()) return matrixFragments.error();
+    if (!matrixFragments.has_value()) return matrixFragments.error();
 
     auto allAidlVintfNames = AidlMetadataToVintfNames(aidlMetadata);
     auto allHidlNames = HidlMetadataToNames(hidlMetadata);
@@ -1413,7 +1413,7 @@ android::base::Result<void> VintfObject::checkMatrixHalsHasDefinition(
 
 android::base::Result<KernelVersion> VintfObject::getLatestMinLtsAtFcmVersion(Level fcmVersion) {
     auto allFcms = getAllFrameworkMatrixLevels();
-    if (!allFcms.ok()) return allFcms.error();
+    if (!allFcms.has_value()) return allFcms.error();
 
     // Get the max of latestKernelMinLts for all FCM fragments at |fcmVersion|.
     // Usually there's only one such fragment.
