@@ -3177,6 +3177,72 @@ TEST_F(VintfObjectLatestMinLtsTest, TestMultipleFragment) {
                 HasValue(KernelVersion{5, 15, 41}));
 }
 
+class AidlAccessorCacheTest : public VintfObjectTestBase {
+   protected:
+    virtual void SetUp() override {
+        VintfObjectTestBase::SetUp();
+        useEmptyFileSystem();
+    }
+};
+
+TEST_F(AidlAccessorCacheTest, CachingAndInvalidation) {
+    std::string deviceManifestXml = R"(<manifest )" + kMetaVersionStr + R"( type="device">
+            <hal format="aidl">
+                <name>android.hardware.foo</name>
+                <accessor>accessor_old</accessor>
+                <fqname>IFoo/default</fqname>
+            </hal>
+        </manifest>)";
+
+    expectFetchRepeatedly(kVendorLegacyManifest, deviceManifestXml);
+
+    // Mock APEX time (not updated yet)
+    EXPECT_CALL(fetcher(), modifiedTime(kApexInfoFile, _, _))
+        .WillRepeatedly(Invoke([](auto, timespec* out, auto) {
+            *out = {10, 0};
+            return ::android::OK;
+        }));
+
+    // First call should fetch and find "accessor_old"
+    EXPECT_EQ("accessor_old",
+              vintfObject->getAidlAccessorName("android.hardware.foo.IFoo/default"));
+
+    // Update the manifest content in mock fetcher, but DO NOT update APEX time yet.
+    std::string deviceManifestXmlNew = R"(<manifest )" + kMetaVersionStr + R"( type="device">
+            <hal format="aidl">
+                <name>android.hardware.foo</name>
+                <accessor>accessor_new</accessor>
+                <fqname>IFoo/default</fqname>
+            </hal>
+        </manifest>)";
+
+    ON_CALL(fetcher(), fetch(StrEq(kVendorLegacyManifest), _))
+        .WillByDefault(Invoke([deviceManifestXmlNew](const std::string&, std::string& fetched) {
+            fetched = deviceManifestXmlNew;
+            return 0;
+        }));
+
+    // Call again, should still return "accessor_old" due to cache
+    EXPECT_EQ("accessor_old",
+              vintfObject->getAidlAccessorName("android.hardware.foo.IFoo/default"));
+
+    // Now simulate APEX update by changing modifiedTime return value
+    Mock::VerifyAndClearExpectations(&fetcher());
+
+    useEmptyFileSystem();
+    expectFetchRepeatedly(kVendorLegacyManifest, deviceManifestXmlNew);
+
+    EXPECT_CALL(fetcher(), modifiedTime(kApexInfoFile, _, _))
+        .WillRepeatedly(Invoke([](auto, timespec* out, auto) {
+            *out = {11, 0};  // New time
+            return ::android::OK;
+        }));
+
+    // Call again, should reload and return "accessor_new"
+    EXPECT_EQ("accessor_new",
+              vintfObject->getAidlAccessorName("android.hardware.foo.IFoo/default"));
+}
+
 }  // namespace testing
 }  // namespace vintf
 }  // namespace android
