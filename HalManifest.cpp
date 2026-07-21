@@ -690,6 +690,28 @@ bool HalManifest::hasAidlInstance(const std::string& package, size_t version,
                        {details::kFakeAidlMajorVersion, version}, interface, instance);
 }
 
+std::optional<std::string> HalManifest::getAidlAccessorName(const std::string& name) const {
+    std::unique_lock<std::mutex> lock(*mAidlAccessorCacheMutex);
+    auto it = mAidlAccessorCache.find(name);
+    if (it != mAidlAccessorCache.end()) {
+        return it->second;
+    }
+
+    std::optional<std::string> accessor = std::nullopt;
+    forEachInstance([&](const auto& manifestInstance) {
+        if (manifestInstance.format() != HalFormat::AIDL) return true;
+        if (toAidlFqnameString(manifestInstance.package(), manifestInstance.interface(),
+                               manifestInstance.instance()) == name) {
+            accessor = manifestInstance.accessor();
+            return false;  // stop search
+        }
+        return true;
+    });
+
+    mAidlAccessorCache[name] = accessor;
+    return accessor;
+}
+
 bool HalManifest::hasNativeInstance(const std::string& package, const std::string& instance) const {
     bool found = false;
     forEachNativeInstance(package, [&](const auto& inst) {

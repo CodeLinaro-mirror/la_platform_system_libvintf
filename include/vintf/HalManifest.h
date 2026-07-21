@@ -20,8 +20,10 @@
 
 #include <utils/Errors.h>
 #include <map>
+#include <mutex>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include <hidl/metadata.h>
@@ -142,6 +144,12 @@ struct HalManifest : public HalGroup<ManifestHal>,
     // Return whether a given AIDL instance is in this manifest with any version.
     bool hasAidlInstance(const std::string& package, const std::string& interfaceName,
                          const std::string& instance) const;
+
+    // Get the accessor name for a given AIDL service name
+    // (e.g. "android.hardware.foo.IFoo/default").
+    // Returns std::nullopt if the service is not declared in this manifest.
+    // Results are cached.
+    std::optional<std::string> getAidlAccessorName(const std::string& name) const;
 
     // Return whether a given native instance is in getNativeInstances(...).
     bool hasNativeInstance(const std::string& package, const std::string& instance) const;
@@ -265,6 +273,9 @@ struct HalManifest : public HalGroup<ManifestHal>,
         std::vector<VendorNdk> mVendorNdks;
         SystemSdk mSystemSdk;
     } framework;
+
+    mutable std::unique_ptr<std::mutex> mAidlAccessorCacheMutex = std::make_unique<std::mutex>();
+    mutable std::unordered_map<std::string, std::optional<std::string>> mAidlAccessorCache;
 };
 
 } // namespace vintf

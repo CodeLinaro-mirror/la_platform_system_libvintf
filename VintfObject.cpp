@@ -143,6 +143,28 @@ std::shared_ptr<const HalManifest> VintfObject::getFrameworkHalManifest() {
                apex::GetModifiedTime(getFileSystem().get(), getPropertyFetcher().get()));
 }
 
+std::optional<std::string> VintfObject::GetAidlAccessorName(const std::string& name) {
+    return GetInstance()->getAidlAccessorName(name);
+}
+
+std::optional<std::string> VintfObject::getAidlAccessorName(const std::string& name) {
+    auto deviceManifest = getDeviceHalManifest();
+    if (deviceManifest != nullptr) {
+        auto accessor = deviceManifest->getAidlAccessorName(name);
+        if (accessor.has_value()) {
+            return accessor;
+        }
+    }
+    auto frameworkManifest = getFrameworkHalManifest();
+    if (frameworkManifest != nullptr) {
+        auto accessor = frameworkManifest->getAidlAccessorName(name);
+        if (accessor.has_value()) {
+            return accessor;
+        }
+    }
+    return std::nullopt;
+}
+
 std::shared_ptr<const CompatibilityMatrix> VintfObject::GetDeviceCompatibilityMatrix() {
     return GetInstance()->getDeviceCompatibilityMatrix();
 }

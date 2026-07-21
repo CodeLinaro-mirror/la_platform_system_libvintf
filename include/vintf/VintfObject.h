@@ -273,6 +273,15 @@ class VintfObject {
      */
     static std::shared_ptr<VintfObject> GetInstance();
 
+    /*
+     * Get the accessor name for a given AIDL service name
+     * (e.g. "android.hardware.foo.IFoo/default").
+     * Returns std::nullopt if the service is not declared in any VINTF manifest.
+     * Results are cached.
+     */
+    static std::optional<std::string> GetAidlAccessorName(const std::string& name);
+    std::optional<std::string> getAidlAccessorName(const std::string& name);
+
     // Static variants of member functions.
 
     /*
