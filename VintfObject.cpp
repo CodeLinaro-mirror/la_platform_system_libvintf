@@ -93,6 +93,7 @@ static bool isAllowedToUseLibvintf() {
         "/system/bin/servicemanager",
         "/system/bin/hwservicemanager",
         "/system_ext/bin/hwservicemanager",
+        "/system/system_ext/bin/hwservicemanager",
         // Java: boot time VINTF check
         "/system/bin/app_process32",
         "/system/bin/app_process64",
