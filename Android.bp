@@ -128,9 +128,6 @@ cc_library {
             srcs: [
                 "RuntimeInfo-target.cpp",
             ],
-            static_libs: [
-                "libapexd_flags",
-            ],
         },
         recovery: {
             srcs: [
